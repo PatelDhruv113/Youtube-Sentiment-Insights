@@ -59,7 +59,7 @@ def apply_tfidf(train_data: pd.DataFrame, max_features: int, ngram_range: tuple)
     try:
         vectorizer = TfidfVectorizer(max_features=max_features, ngram_range=ngram_range)
 
-        X_train = train_data['clear_comment'].values
+        X_train = train_data['clean_comment'].values
         y_train = train_data['category'].values
 
         X_train_tfidf = vectorizer.fit_transform(X_train)
@@ -110,7 +110,7 @@ def save_model(model, file_path: str) -> None:
 def get_root_directory() -> str:
     """Get the root directory (two levels up from this script's location)."""
     current_dir = os.path.dirname(os.path.abspath(__file__))
-    return os.path.abspath(os.path.join(current_dir, '.../.../'))
+    return os.path.abspath(os.path.join(current_dir, '..', '..'))
 
 def main():
     

@@ -2,8 +2,12 @@ import json
 import mlflow
 import logging
 import os
+from mlflow.tracking import MlflowClient
 
-mlflow.set_tracking_uri("")
+mlflow.set_tracking_uri(os.getenv(
+    "MLFLOW_TRACKING_URI",
+    "file:./mlruns",
+))
 
 logger = logging.getLogger('model_registration')
 logger.setLevel('DEBUG')
@@ -31,8 +35,9 @@ def load_model_info(file_path: str) -> dict:
     except FileNotFoundError:
         logger.error('File not found: %s', file_path)
         raise
-    except Exception as e:
-        logger.error('Unexpected error occured while loading the model info: %s', e)
+    except Exception:
+        logger.exception('Unexpected error occurred while loading the model info')
+        raise
 
 def register_model(model_name: str, model_info: dict):
     """Register the model to the MLflow Model Registery."""
@@ -41,7 +46,7 @@ def register_model(model_name: str, model_info: dict):
 
         model_version = mlflow.register_model(model_uri, model_name)
 
-        client = mlflow.tracking.MLflowClient()
+        client = MlflowClient()
         client.transition_model_version_stage(
             name=model_name,
             version=model_version.version,
@@ -55,14 +60,14 @@ def register_model(model_name: str, model_info: dict):
 
 def main():
     try:
-        model_info_path = 'experiment_info.json'
+        root_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+        model_info_path = os.path.join(root_dir, 'experiment_info.json')
         model_info = load_model_info(model_info_path)
 
-        model_info = "my_model"
-        register_model(model_name, model_info)
-    except Exception as e:
-        logger.error('Failed to complete the model registration process: %s',e)
-        print(f"Error: {e}")
+        register_model(model_name="my_model", model_info=model_info)
+    except Exception:
+        logger.exception('Failed to complete the model registration process')
+        raise
 
 if __name__ == "__main__":
     main()

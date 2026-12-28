@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+/lgbm_model.pkl
+/tfidf_vectorizer.pkl
+
+data/*
+/mlruns/
+/confusion_matrix_*.png
+/experiment_info.json

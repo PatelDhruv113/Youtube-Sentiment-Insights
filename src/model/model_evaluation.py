@@ -13,7 +13,7 @@ import seaborn as sns
 import json
 from mlflow.models import infer_signature
 
-logger = logging.StreamHandler()
+logger = logging.getLogger(__name__)
 logger.setLevel('DEBUG')
 
 console_handler = logging.StreamHandler()
@@ -105,7 +105,8 @@ def save_model_info(run_id: str, model_path: str, file_path: str) -> None:
     try:
         model_info = {
             'run_id': run_id,
-            'model_path': model_path
+            'model_path': model_path,
+            'artifact_uri': mlflow.get_artifact_uri(model_path)
         }
 
         with open(file_path, 'w') as file:
@@ -116,17 +117,38 @@ def save_model_info(run_id: str, model_path: str, file_path: str) -> None:
         raise
 
 def main():
-    mlflow.set_tracking_uri("http://ec2-54-167-108-249.compute-1.amazonaws.com:5000/")
+    mlflow.set_tracking_uri(os.getenv(
+        "MLFLOW_TRACKING_URI",
+        "file:./mlruns",
+    ))
 
-    mlflow.set_experiment('dvc-pipeline-runs')
+    experiment_name = 'dvc-pipeline-runs'
+    artifact_root = os.getenv(
+        "MLFLOW_ARTIFACT_ROOT",
+        "s3://mlflow-bucket-d2027",
+    )
+
+    client = mlflow.tracking.MlflowClient()
+    experiment = client.get_experiment_by_name(experiment_name)
+    if experiment is None:
+        client.create_experiment(experiment_name, artifact_location=artifact_root)
+    elif not str(experiment.artifact_location).startswith("s3://"):
+        experiment_name = f"{experiment_name}-s3"
+        if client.get_experiment_by_name(experiment_name) is None:
+            client.create_experiment(experiment_name, artifact_location=artifact_root)
+
+    mlflow.set_experiment(experiment_name)
 
     with mlflow.start_run() as run:
         try:
-            root_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '.../.../'))
+            root_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
             params = load_params(os.path.join(root_dir, 'params.yaml'))
 
-            for key, value in params.items():
-                mlflow.log_params(key, value)
+            mlflow.log_params({
+                f"{section}.{name}": json.dumps(value) if isinstance(value, (dict, list)) else value
+                for section, section_params in params.items()
+                for name, value in section_params.items()
+            })
 
             model = load_model(os.path.join(root_dir, 'lgbm_model.pkl'))
             vectorizer = load_vectorizer(os.path.join(root_dir, 'tfidf_vectorizer.pkl'))
@@ -168,9 +190,9 @@ def main():
             mlflow.set_tag("task", "Sentiment Analysis")
             mlflow.set_tag("dataset", "Youtube Comments")
 
-        except Exception as e:
-            logger.error(f"Failed to complete model evaluation: {e}")
-            print(f"Error: {e}")
+        except Exception:
+            logger.exception("Failed to complete model evaluation")
+            raise
 
 if __name__ == '__main__':
     main()

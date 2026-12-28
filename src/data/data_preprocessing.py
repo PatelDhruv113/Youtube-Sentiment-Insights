@@ -68,7 +68,7 @@ def save_data(train_data: pd.DataFrame, test_data: pd.DataFrame, data_path: str)
         os.makedirs(interim_data_path, exist_ok=True)
         logger.debug(f"Directory {interim_data_path} created or already exists")
 
-        train_data.to_csv(os.path.join(interim_data_path, "train_processed.csv", index=False))
+        train_data.to_csv(os.path.join(interim_data_path, "train_processed.csv"), index=False)
         test_data.to_csv(os.path.join(interim_data_path, "test_processed.csv"), index=False)
 
         logger.debug(f"Processed data savedto {interim_data_path}")

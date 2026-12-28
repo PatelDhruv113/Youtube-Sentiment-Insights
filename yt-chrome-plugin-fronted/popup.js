@@ -2,10 +2,9 @@
 
 document.addEventListener("DOMContentLoaded", async () => {
   const outputDiv = document.getElementById("output");
-  const API_KEY = 'AIzaSyAHxO8ZCKPLODbhgSQcDV49Bv8cgkOA8Z4';  // Replace with your actual YouTube Data API key
-  // const API_URL = 'http://my-elb-2062136355.us-east-1.elb.amazonaws.com:80';   
-  const API_URL = 'http://localhost:5000/';
-
+  const API_KEY = 'AIzaSyC9ueS0wC5yt2YyNaIssFzLjSjznUgEMc8';  // Replace with your actual YouTube Data API key
+  const API_URL = 'http://127.0.0.1:8000';
+  // const API_URL = 'http://ec2-13-233-246-223.ap-south-1.compute.amazonaws.com:8000';
   // Get the current tab's URL
   chrome.tabs.query({ active: true, currentWindow: true }, async (tabs) => {
     const url = tabs[0].url;
@@ -154,15 +153,17 @@ document.addEventListener("DOMContentLoaded", async () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ comments })
       });
-      const result = await response.json();
+      const result = await response.json().catch(() => ({}));
       if (response.ok) {
         return result; // The result now includes sentiment and timestamp
       } else {
-        throw new Error(result.error || 'Error fetching predictions');
+        throw new Error(result.error || `API returned HTTP ${response.status}`);
       }
     } catch (error) {
       console.error("Error fetching predictions:", error);
-      outputDiv.innerHTML += "<p>Error fetching sentiment predictions.</p>";
+      const errorMessage = document.createElement("p");
+      errorMessage.textContent = `Error fetching sentiment predictions: ${error.message}`;
+      outputDiv.appendChild(errorMessage);
       return null;
     }
   }

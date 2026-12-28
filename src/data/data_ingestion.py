@@ -95,7 +95,8 @@ def main():
 
         train_data, test_data = train_test_split(final_df, test_size=test_size, random_state=42)
 
-        save_data(train_data, test_data, data_path=os.path.join(os.path.dirname(os.path.abspath(__file__)), '.../.../data'))
+        data_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'data'))
+        save_data(train_data, test_data, data_path=data_path)
 
     except Exception as e:
         logger.error('Failed to complete the data ingestion process: %s',e)

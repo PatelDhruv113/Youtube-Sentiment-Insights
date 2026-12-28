@@ -9,8 +9,12 @@
   "permissions": [
     "tabs",
     "activeTab",
-    "scripting",
+    "scripting"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*",
     "http://localhost/*",
     "https://www.googleapis.com/*"
   ]
 }
+
